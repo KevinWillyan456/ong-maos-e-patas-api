@@ -1,0 +1,6 @@
+export { AnimalController } from './animal.controller'
+export { AuthController } from './auth.controller'
+export { CaracteristicaAnimalController } from './caracteristica-animal.controller'
+export { EnderecoController } from './endereco.controller'
+export { ImagemController } from './imagem.controller'
+export { UsuarioController } from './usuario.controller'

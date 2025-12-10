@@ -1,0 +1,5 @@
+export { AnimalDAO } from './animal.dao'
+export { CaracteristicaAnimalDAO } from './caracteristica-animal.dao'
+export { EnderecoDAO } from './endereco.dao'
+export { ImagemDAO } from './imagem.dao'
+export { UsuarioDAO } from './usuario.dao'

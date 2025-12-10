@@ -1,0 +1,7 @@
+export { adoptRoutes } from './adopt.routes'
+export { animalRoutes } from './animal.routes'
+export { authRoutes } from './auth.routes'
+export { caracteristicaAnimalRoutes } from './caracteristica-animal.routes'
+export { enderecoRoutes } from './endereco.routes'
+export { imagemRoutes } from './imagem.routes'
+export { usuarioRoutes } from './usuario.routes'

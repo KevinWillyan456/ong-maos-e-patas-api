@@ -1,0 +1,141 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/**
+ * =======================================================================
+ * MODELOS DEFINIDOS NO SISTEMA
+ * =======================================================================
+ */
+
+// Entidade para representar os animais disponíveis para adoção
+model Animal {
+  id        String        @id @default(uuid())
+  nome      String?
+  idade     Int?
+  genero    AnimalGenero
+  descricao String?
+  especie   AnimalEspecie
+  raca      String?
+  porte     AnimalPorte?
+
+  usuario_id String?
+  usuario    Usuario? @relation(fields: [usuario_id], references: [id])
+
+  criado_em     DateTime @default(now())
+  atualizado_em DateTime @updatedAt
+
+  imagens         Imagem[]
+  caracteristicas CaracteristicaAnimal[]
+
+  @@map("animais")
+}
+
+// Entidade para representar características de animais (vacinado, castrado, etc.)
+model CaracteristicaAnimal {
+  id   String @id @default(uuid())
+  nome String
+
+  animal_id String
+  animal    Animal @relation(fields: [animal_id], references: [id], onDelete: Cascade)
+
+  criado_em     DateTime @default(now())
+  atualizado_em DateTime @updatedAt
+
+  @@map("caracteristicas_animais")
+}
+
+// Entidade para representar os usuários do sistema
+model Usuario {
+  id       String      @id @default(uuid())
+  nome     String
+  email    String      @unique
+  senha    String
+  telefone String
+  tipo     UsuarioTipo @default(ADOTANTE)
+
+  criado_em     DateTime @default(now())
+  atualizado_em DateTime @updatedAt
+
+  endereco Endereco?
+  imagens  Imagem[]
+  animais  Animal[]
+
+  @@map("usuarios")
+}
+
+// Entidade para representar endereços dos usuários
+model Endereco {
+  id          String  @id @default(uuid())
+  logradouro  String
+  numero      String
+  complemento String?
+  bairro      String
+  cidade      String
+  estado      String
+  cep         String
+  pais        String? @default("Brasil")
+
+  usuario_id String?  @unique
+  usuario    Usuario? @relation(fields: [usuario_id], references: [id])
+
+  criado_em     DateTime @default(now())
+  atualizado_em DateTime @updatedAt
+
+  @@map("enderecos")
+}
+
+// Entidade para representar imagens associadas a qualquer outro modelo
+model Imagem {
+  id  String @id @default(uuid())
+  url String
+
+  usuario_id String?
+  usuario    Usuario? @relation(fields: [usuario_id], references: [id])
+
+  animal_id String?
+  animal    Animal? @relation(fields: [animal_id], references: [id])
+
+  criado_em     DateTime @default(now())
+  atualizado_em DateTime @updatedAt
+
+  @@map("imagens")
+}
+
+/**
+ * =======================================================================
+ * ENUMS DEFINIDOS NO SISTEMA
+ * =======================================================================
+ */
+
+enum UsuarioTipo {
+  ADOTANTE
+  ADMIN
+}
+
+enum AnimalGenero {
+  MACHO
+  FEMEA
+}
+
+enum AnimalEspecie {
+  CACHORRO
+  GATO
+  PASSARO
+  ROEDOR
+  REPTIL
+  PEIXE
+  AVE
+  OUTRO
+}
+
+enum AnimalPorte {
+  PEQUENO
+  MEDIO
+  GRANDE
+}

@@ -1,0 +1,6 @@
+export { AnimalService } from './animal.service'
+export { AuthService } from './auth.service'
+export { CaracteristicaAnimalService } from './caracteristica-animal.service'
+export { EnderecoService } from './endereco.service'
+export { ImagemService } from './imagem.service'
+export { UsuarioService } from './usuario.service'

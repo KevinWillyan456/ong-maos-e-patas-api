@@ -1,0 +1,5 @@
+export { AnimalRepository } from './animal.repository'
+export { CaracteristicaAnimalRepository } from './caracteristica-animal.repository'
+export { EnderecoRepository } from './endereco.repository'
+export { ImagemRepository } from './imagem.repository'
+export { UsuarioRepository } from './usuario.repository'
