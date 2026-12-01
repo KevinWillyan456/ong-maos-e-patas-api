@@ -8,7 +8,6 @@ import {
   AnimalEspecie,
   AnimalGenero,
   AnimalPorte,
-  UsuarioTipo
 } from '../../generated/prisma/enums'
 
 // ========================================
@@ -17,15 +16,14 @@ import {
 export const createUsuarioSchema = z.object({
   nome: z.string().min(2, 'Nome deve ter no mínimo 2 caracteres'),
   email: z.email('Email inválido'),
-  tipo: z.enum(UsuarioTipo).default('ADOTANTE'),
   senha: z.string().min(6, 'Senha deve ter no mínimo 6 caracteres'),
-  telefone: z.string()
+  telefone: z.string(),
 })
 
 export const updateUsuarioSchema = createUsuarioSchema.partial()
 
 export const usuarioIdSchema = z.object({
-  id: z.uuid()
+  id: z.uuid(),
 })
 
 // ========================================
@@ -35,24 +33,24 @@ export const createAnimalSchema = z.object({
   nome: z.string().min(2, 'Nome deve ter no mínimo 2 caracteres').optional(),
   idade: z.number().int().min(0, 'Idade deve ser positiva').optional(),
   genero: z.enum(AnimalGenero, {
-    message: 'Gênero inválido'
+    message: 'Gênero inválido',
   }),
   descricao: z.string().optional(),
   especie: z.enum(AnimalEspecie, {
-    message: 'Espécie inválida'
+    message: 'Espécie inválida',
   }),
   raca: z.string().optional(),
   porte: z
     .nativeEnum(AnimalPorte, {
-      message: 'Porte inválido'
+      message: 'Porte inválido',
     })
-    .optional()
+    .optional(),
 })
 
 export const updateAnimalSchema = createAnimalSchema.partial()
 
 export const animalIdSchema = z.object({
-  id: z.uuid()
+  id: z.uuid(),
 })
 
 // ========================================
@@ -67,13 +65,13 @@ export const createEnderecoSchema = z.object({
   estado: z.string().length(2, 'Estado deve ter 2 caracteres (UF)'),
   cep: z.string().regex(/^\d{5}-?\d{3}$/, 'CEP inválido'),
   pais: z.string().default('Brasil'),
-  usuario_id: z.uuid().optional()
+  usuario_id: z.uuid().optional(),
 })
 
 export const updateEnderecoSchema = createEnderecoSchema.partial()
 
 export const enderecoIdSchema = z.object({
-  id: z.uuid()
+  id: z.uuid(),
 })
 
 // ========================================
@@ -82,13 +80,13 @@ export const enderecoIdSchema = z.object({
 export const createImagemSchema = z.object({
   url: z.url('URL inválida'),
   usuario_id: z.uuid().optional(),
-  animal_id: z.uuid().optional()
+  animal_id: z.uuid().optional(),
 })
 
 export const updateImagemSchema = createImagemSchema.partial()
 
 export const imagemIdSchema = z.object({
-  id: z.uuid()
+  id: z.uuid(),
 })
 
 // ========================================
@@ -96,15 +94,15 @@ export const imagemIdSchema = z.object({
 // ========================================
 export const createCaracteristicaAnimalSchema = z.object({
   nome: z.string().min(2, 'Nome deve ter no mínimo 2 caracteres'),
-  animal_id: z.uuid()
+  animal_id: z.uuid(),
 })
 
 export const updateCaracteristicaAnimalSchema = z.object({
-  nome: z.string().min(2, 'Nome deve ter no mínimo 2 caracteres').optional()
+  nome: z.string().min(2, 'Nome deve ter no mínimo 2 caracteres').optional(),
 })
 
 export const caracteristicaAnimalIdSchema = z.object({
-  id: z.uuid()
+  id: z.uuid(),
 })
 
 // ========================================
@@ -112,7 +110,7 @@ export const caracteristicaAnimalIdSchema = z.object({
 // ========================================
 export const loginSchema = z.object({
   email: z.email('Email inválido'),
-  senha: z.string().min(6, 'Senha deve ter no mínimo 6 caracteres')
+  senha: z.string().min(6, 'Senha deve ter no mínimo 6 caracteres'),
 })
 
 export const registerSchema = z.object({
@@ -120,7 +118,6 @@ export const registerSchema = z.object({
   email: z.email('Email inválido'),
   senha: z.string().min(6, 'Senha deve ter no mínimo 6 caracteres'),
   telefone: z.string(),
-  tipo: z.enum(UsuarioTipo).optional()
 })
 
 // ========================================
@@ -129,9 +126,29 @@ export const registerSchema = z.object({
 export const paginationSchema = z
   .object({
     page: z.string().optional(),
-    limit: z.string().optional()
+    limit: z.string().optional(),
   })
   .transform((data) => ({
     page: data.page ? parseInt(data.page) : 1,
-    limit: data.limit ? parseInt(data.limit) : 10
+    limit: data.limit ? parseInt(data.limit) : 10,
   }))
+
+// ========================================
+// Filtros da listagem pública de adoção
+// ========================================
+
+/**
+ * Faixas etárias aceitas pelo filtro público (em anos):
+ * CUB = até 1 ano, ADULT = 2 a 7 anos, ELDERLY = 8 anos ou mais
+ */
+export const adoptQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(10),
+  nome: z.string().trim().max(100).optional(),
+  especie: z.enum(AnimalEspecie).optional(),
+  genero: z.enum(AnimalGenero).optional(),
+  porte: z.enum(AnimalPorte).optional(),
+  faixa_etaria: z.enum(['CUB', 'ADULT', 'ELDERLY']).optional(),
+})
+
+export type AdoptQuery = z.infer<typeof adoptQuerySchema>

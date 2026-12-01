@@ -8,11 +8,15 @@ import { Elysia } from 'elysia'
 import { z } from 'zod'
 import { ROUTES, SUB_ROUTES } from '../configs'
 import { AnimalDependencies } from '../dependencies'
-import { paginationSchema } from '../schemas'
+import { adoptQuerySchema } from '../schemas'
 import { HttpError } from '../utils/HandleError'
 
 // Usa o controller do Dependencies Container (singleton)
 const { service: animalService } = AnimalDependencies
+
+const animalIdSchema = z.object({
+  id: z.uuid(),
+})
 
 /**
  * Plugin de rotas públicas de adoção
@@ -26,10 +30,21 @@ export const adoptRoutes = new Elysia({ prefix: ROUTES.ADOPT })
   .get(
     SUB_ROUTES.ADOPT.LIST,
     async ({ query }) => {
-      const { page, limit } = paginationSchema.parse(query)
+      // Valida e converte a paginação e os filtros de busca
+      const filters = adoptQuerySchema.parse(query)
 
-      // Busca todos os animais com suas imagens e características
-      const result = await animalService.getAllAnimais(page, limit)
+      // Busca os animais filtrados, já paginados no banco
+      const result = await animalService.getAllAnimais(
+        filters.page,
+        filters.limit,
+        {
+          nome: filters.nome,
+          especie: filters.especie,
+          genero: filters.genero,
+          porte: filters.porte,
+          faixaEtaria: filters.faixa_etaria,
+        },
+      )
 
       // Retorna dados formatados para adoção
       return {
@@ -45,9 +60,9 @@ export const adoptRoutes = new Elysia({ prefix: ROUTES.ADOPT })
           porte: animal.porte,
           criado_em: animal.criado_em,
           imagens: animal.imagens,
-          caracteristicas: animal.caracteristicas
+          caracteristicas: animal.caracteristicas,
         })),
-        pagination: result.pagination
+        pagination: result.pagination,
       }
     },
     {
@@ -55,9 +70,9 @@ export const adoptRoutes = new Elysia({ prefix: ROUTES.ADOPT })
         summary: 'Lista animais para adoção',
         description:
           'Rota pública que lista animais disponíveis para adoção com suas informações básicas',
-        tags: ['Adoção']
-      }
-    }
+        tags: ['Adoção'],
+      },
+    },
   )
 
   /**
@@ -65,7 +80,7 @@ export const adoptRoutes = new Elysia({ prefix: ROUTES.ADOPT })
    * Busca detalhes de um animal específico (rota pública)
    */
   .get(
-    '/:id',
+    SUB_ROUTES.ADOPT.BY_ID,
     async ({ params }) => {
       const animal = await animalService.getAnimalById(params.id)
 
@@ -86,19 +101,17 @@ export const adoptRoutes = new Elysia({ prefix: ROUTES.ADOPT })
           porte: animal.porte,
           criado_em: animal.criado_em,
           imagens: animal.imagens,
-          caracteristicas: animal.caracteristicas
-        }
+          caracteristicas: animal.caracteristicas,
+        },
       }
     },
     {
-      params: z.object({
-        id: z.uuid()
-      }),
+      params: animalIdSchema,
       detail: {
         summary: 'Busca animal por ID',
         description:
           'Rota pública que retorna detalhes de um animal específico para adoção',
-        tags: ['Adoção']
-      }
-    }
+        tags: ['Adoção'],
+      },
+    },
   )

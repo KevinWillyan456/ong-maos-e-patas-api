@@ -1,7 +1,8 @@
 import type {
   AnimalUncheckedCreateInput,
-  AnimalUpdateInput
+  AnimalUpdateInput,
 } from '../../generated/prisma/models'
+import type { AnimalFilters } from '../daos/animal.dao'
 import { AnimalRepository } from '../repositories'
 import { HttpError } from '../utils/HandleError'
 
@@ -20,12 +21,16 @@ export class AnimalService {
     return animal
   }
 
-  async getAllAnimais(page: number = 1, limit: number = 10) {
+  async getAllAnimais(
+    page: number = 1,
+    limit: number = 10,
+    filters: AnimalFilters = {},
+  ) {
     // Regra de negócio: limita máximo de itens por página
     const maxLimit = 100
     const validLimit = limit > maxLimit ? maxLimit : limit
 
-    return this.animalRepository.findAll(page, validLimit)
+    return this.animalRepository.findAll(page, validLimit, filters)
   }
 
   async createAnimal(data: AnimalUncheckedCreateInput) {

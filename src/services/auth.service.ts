@@ -21,15 +21,18 @@ export class AuthService {
    * @returns Usuário criado (sem senha) e token JWT
    */
   async register(data: UsuarioUncheckedCreateInput) {
-    // Normaliza email
+    // O cadastro público nunca define o perfil: ignora qualquer `tipo`
+    // enviado pelo cliente e cria sempre um adotante
+    const { tipo: _tipo, ...dados } = data
     const normalizedData = {
-      ...data,
-      email: data.email.toLowerCase().trim()
+      ...dados,
+      tipo: 'ADOTANTE' as const,
+      email: dados.email.toLowerCase().trim(),
     }
 
     // Verifica se email já existe
     const existingUser = await this.usuarioRepository.findByEmail(
-      normalizedData.email
+      normalizedData.email,
     )
     if (existingUser) {
       throw HttpError.conflict('Email já cadastrado')
@@ -41,14 +44,14 @@ export class AuthService {
     // Cria usuário
     const usuario = await this.usuarioRepository.create({
       ...normalizedData,
-      senha: hashedPassword
+      senha: hashedPassword,
     })
 
     // Gera token
     const token = generateToken({
       id: usuario.id,
       email: usuario.email,
-      tipo: usuario.tipo
+      tipo: usuario.tipo,
     })
 
     // Remove senha do retorno
@@ -56,7 +59,7 @@ export class AuthService {
 
     return {
       usuario: usuarioSemSenha,
-      token
+      token,
     }
   }
 
@@ -86,7 +89,7 @@ export class AuthService {
     const token = generateToken({
       id: usuario.id,
       email: usuario.email,
-      tipo: usuario.tipo
+      tipo: usuario.tipo,
     })
 
     // Remove senha do retorno
@@ -94,7 +97,7 @@ export class AuthService {
 
     return {
       usuario: usuarioSemSenha,
-      token
+      token,
     }
   }
 

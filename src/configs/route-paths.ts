@@ -21,7 +21,7 @@ export const ROUTES = {
   ADOPT: '/adopt',
 
   /** Health check */
-  HEALTH: '/health'
+  HEALTH: '/health',
 } as const
 
 /**
@@ -32,29 +32,33 @@ export const SUB_ROUTES = {
   USUARIOS: {
     LIST: '/',
     BY_ID: '/:id',
-    CHECK_EMAIL: '/check-email/:email'
+    CHECK_EMAIL: '/check-email/:email',
   },
   ANIMAIS: {
     LIST: '/',
-    BY_ID: '/:id'
+    BY_ID: '/:id',
   },
   CARACTERISTICAS: {
     LIST: '/',
     BY_ID: '/:id',
-    BY_ANIMAL: '/animal/:animal_id'
+    BY_ANIMAL: '/animal/:animal_id',
   },
   ENDERECOS: {
     LIST: '/',
     BY_ID: '/:id',
-    BY_USUARIO: '/usuario/:usuario_id'
+    BY_USUARIO: '/usuario/:usuario_id',
   },
   IMAGENS: {
     LIST: '/',
     BY_ID: '/:id',
     BY_USUARIO: '/usuario/:usuario_id',
-    BY_ANIMAL: '/animal/:animal_id'
+    BY_ANIMAL: '/animal/:animal_id',
   },
   ADOPT: {
-    LIST: '/'
-  }
+    LIST: '/',
+    BY_ID: '/:id',
+    SOLICITACAO: '/:id/solicitacao',
+    MINHAS_SOLICITACOES: '/solicitacoes/minhas',
+    CANCELAR_SOLICITACAO: '/solicitacoes/:id/cancelar',
+  },
 } as const

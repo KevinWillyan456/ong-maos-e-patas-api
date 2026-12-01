@@ -5,12 +5,13 @@ import { Elysia } from 'elysia'
 // import { validationErrorPlugin } from './middlewares/validationErrorMiddleware'
 import {
   adoptRoutes,
+  adoptSolicitacaoRoutes,
   animalRoutes,
   authRoutes,
   caracteristicaAnimalRoutes,
   enderecoRoutes,
   imagemRoutes,
-  usuarioRoutes
+  usuarioRoutes,
 } from './routes'
 import { HandleError, HttpError } from './utils/HandleError'
 
@@ -21,15 +22,15 @@ const PORT = process.env.PORT ? Number(process.env.PORT) : 5555
  */
 const app = new Elysia({
   // Configura normalização de erros
-  normalize: true
+  normalize: true,
 })
   // Habilita CORS para permitir requisições do frontend
   .use(
     cors({
       origin: process.env.FRONTEND_URL || 'http://localhost:3000',
       credentials: true,
-      methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS']
-    })
+      methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
+    }),
   )
   // // Plugin de validação deve vir PRIMEIRO
   // .use(validationErrorPlugin)
@@ -40,16 +41,16 @@ const app = new Elysia({
         info: {
           title: 'ONG Mãos e Patas API',
           description: 'API para gerenciamento de adoção de animais',
-          version: '1.0.0'
-        }
-      }
-    })
+          version: '1.0.0',
+        },
+      },
+    }),
   )
 
   // Registra error customizado para type safety
   .error({
     HTTP_ERROR: HttpError,
-    VALIDATION: Error
+    VALIDATION: Error,
   })
 
   // Middleware para log de requisições
@@ -58,7 +59,7 @@ const app = new Elysia({
     console.log(
       chalk.blue('📨'),
       chalk.bold(request.method),
-      chalk.gray(url.pathname)
+      chalk.gray(url.pathname),
     )
   })
 
@@ -74,7 +75,7 @@ const app = new Elysia({
       set.status = 404
       return {
         success: false,
-        error: 'Rota não encontrada'
+        error: 'Rota não encontrada',
       }
     }
 
@@ -82,14 +83,14 @@ const app = new Elysia({
     if (code === 'PARSE') {
       console.error(
         chalk.yellow.bold('⚠️  PARSE:'),
-        chalk.red('Erro ao processar requisição')
+        chalk.red('Erro ao processar requisição'),
       )
 
       set.status = 400
       return {
         success: false,
         error: 'JSON inválido',
-        details: 'O corpo da requisição não está em um formato JSON válido'
+        details: 'O corpo da requisição não está em um formato JSON válido',
       }
     }
 
@@ -97,7 +98,7 @@ const app = new Elysia({
     if (code === 'VALIDATION') {
       console.error(
         chalk.yellow.bold('⚠️  VALIDAÇÃO:'),
-        chalk.red('Erro de validação')
+        chalk.red('Erro de validação'),
       )
 
       interface ValidationIssue {
@@ -179,14 +180,14 @@ const app = new Elysia({
           console.error(
             chalk.gray('  └─'),
             chalk.cyan(campo + ':'),
-            chalk.yellow(mensagem)
+            chalk.yellow(mensagem),
           )
 
           return {
             campo,
-            mensagem
+            mensagem,
           }
-        }
+        },
       )
 
       set.status = 422
@@ -194,7 +195,7 @@ const app = new Elysia({
         success: false,
         error: 'Erro de validação',
         details: formatted,
-        fields: formatted.map((e) => e.campo)
+        fields: formatted.map((e) => e.campo),
       }
     }
 
@@ -208,11 +209,12 @@ const app = new Elysia({
   .get('/health', () => ({
     status: 'ok',
     timestamp: new Date().toISOString(),
-    uptime: process.uptime()
+    uptime: process.uptime(),
   }))
 
   // Registra todas as rotas da aplicação
-  .use(adoptRoutes) // Rota pública
+  .use(adoptRoutes) // Rotas públicas
+  .use(adoptSolicitacaoRoutes) // Rotas autenticadas do adotante
   .use(authRoutes)
   .use(usuarioRoutes)
   .use(animalRoutes)
@@ -227,14 +229,14 @@ const app = new Elysia({
 console.log(
   chalk.green(
     '🦊 Servidor rodando em: ' +
-      chalk.underline(`http://${app.server?.hostname}:${app.server?.port}`)
-  )
+      chalk.underline(`http://${app.server?.hostname}:${app.server?.port}`),
+  ),
 )
 console.log(
   '📝 Documentação disponível em: ' +
     chalk.underline(
-      `http://${app.server?.hostname}:${app.server?.port}/openapi`
-    )
+      `http://${app.server?.hostname}:${app.server?.port}/openapi`,
+    ),
 )
 console.log(chalk.gray('Pressione Ctrl+C para parar o servidor'))
 

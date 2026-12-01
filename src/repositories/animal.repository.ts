@@ -6,9 +6,10 @@
 
 import type {
   AnimalCreateInput,
-  AnimalUpdateInput
+  AnimalUpdateInput,
 } from '../../generated/prisma/models'
 import { AnimalDAO } from '../daos'
+import type { AnimalFilters } from '../daos/animal.dao'
 import { HttpError } from '../utils/HandleError'
 
 export class AnimalRepository {
@@ -30,11 +31,15 @@ export class AnimalRepository {
    * @param page - Página atual
    * @param limit - Itens por página
    */
-  async findAll(page: number = 1, limit: number = 10) {
+  async findAll(
+    page: number = 1,
+    limit: number = 10,
+    filters: AnimalFilters = {},
+  ) {
     const skip = (page - 1) * limit
     const [animais, total] = await Promise.all([
-      this.animalDAO.findMany(skip, limit),
-      this.animalDAO.count()
+      this.animalDAO.findMany(skip, limit, filters),
+      this.animalDAO.count(filters),
     ])
 
     return {
@@ -43,8 +48,8 @@ export class AnimalRepository {
         page,
         limit,
         total,
-        totalPages: Math.ceil(total / limit)
-      }
+        totalPages: Math.ceil(total / limit),
+      },
     }
   }
 

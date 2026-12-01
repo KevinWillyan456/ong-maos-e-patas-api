@@ -1,10 +1,57 @@
-import type { AnimalEspecie, AnimalPorte } from '../../generated/prisma/enums'
+import type {
+  AnimalEspecie,
+  AnimalGenero,
+  AnimalPorte,
+} from '../../generated/prisma/enums'
 import type {
   AnimalCreateInput,
-  AnimalUpdateInput
+  AnimalUpdateInput,
 } from '../../generated/prisma/models'
 import { prisma } from '../lib/database'
 import type { AnimalWithRelations } from '../types/animal.types'
+
+/**
+ * Faixas etárias usadas no filtro público de adoção
+ */
+export type FaixaEtaria = 'CUB' | 'ADULT' | 'ELDERLY'
+
+/**
+ * Filtros opcionais da listagem de animais para adoção
+ */
+export interface AnimalFilters {
+  nome?: string
+  especie?: AnimalEspecie
+  genero?: AnimalGenero
+  porte?: AnimalPorte
+  faixaEtaria?: FaixaEtaria
+}
+
+/**
+ * Intervalo de idade (em anos) de cada faixa etária.
+ * Animais sem idade informada não entram em nenhuma faixa.
+ */
+const IDADE_POR_FAIXA: Record<FaixaEtaria, { gte: number; lte?: number }> = {
+  CUB: { gte: 0, lte: 1 },
+  ADULT: { gte: 2, lte: 7 },
+  ELDERLY: { gte: 8 },
+}
+
+/**
+ * Monta o `where` do Prisma combinando os filtros informados (AND)
+ */
+function buildAnimalWhere(filters: AnimalFilters = {}) {
+  return {
+    ...(filters.nome
+      ? { nome: { contains: filters.nome, mode: 'insensitive' as const } }
+      : {}),
+    ...(filters.especie ? { especie: filters.especie } : {}),
+    ...(filters.genero ? { genero: filters.genero } : {}),
+    ...(filters.porte ? { porte: filters.porte } : {}),
+    ...(filters.faixaEtaria
+      ? { idade: IDADE_POR_FAIXA[filters.faixaEtaria] }
+      : {}),
+  }
+}
 
 export class AnimalDAO {
   /**
@@ -17,26 +64,32 @@ export class AnimalDAO {
       where: { id },
       include: {
         imagens: true,
-        caracteristicas: true
-      }
+        caracteristicas: true,
+      },
     })) as unknown as Promise<AnimalWithRelations | null>
   }
 
   /**
-   * Busca todos os animais com paginação
+   * Busca todos os animais com paginação e filtros opcionais
    * @param skip - Número de registros a pular
    * @param take - Número de registros a retornar
+   * @param filters - Filtros aplicados no banco
    * @returns Lista de animais
    */
-  async findMany(skip?: number, take?: number): Promise<AnimalWithRelations[]> {
+  async findMany(
+    skip?: number,
+    take?: number,
+    filters: AnimalFilters = {},
+  ): Promise<AnimalWithRelations[]> {
     return prisma.animal.findMany({
+      where: buildAnimalWhere(filters),
       skip,
       take,
       orderBy: { criado_em: 'desc' },
       include: {
         imagens: true,
-        caracteristicas: true
-      }
+        caracteristicas: true,
+      },
     }) as unknown as Promise<AnimalWithRelations[]>
   }
 
@@ -50,8 +103,8 @@ export class AnimalDAO {
       where: { especie },
       include: {
         imagens: true,
-        caracteristicas: true
-      }
+        caracteristicas: true,
+      },
     }) as unknown as Promise<AnimalWithRelations[]>
   }
 
@@ -65,8 +118,8 @@ export class AnimalDAO {
       where: { porte },
       include: {
         imagens: true,
-        caracteristicas: true
-      }
+        caracteristicas: true,
+      },
     }) as unknown as Promise<AnimalWithRelations[]>
   }
 
@@ -80,8 +133,8 @@ export class AnimalDAO {
       data,
       include: {
         imagens: true,
-        caracteristicas: true
-      }
+        caracteristicas: true,
+      },
     }) as unknown as Promise<AnimalWithRelations>
   }
 
@@ -93,15 +146,15 @@ export class AnimalDAO {
    */
   async update(
     id: string,
-    data: AnimalUpdateInput
+    data: AnimalUpdateInput,
   ): Promise<AnimalWithRelations> {
     return prisma.animal.update({
       where: { id },
       data,
       include: {
         imagens: true,
-        caracteristicas: true
-      }
+        caracteristicas: true,
+      },
     }) as unknown as Promise<AnimalWithRelations>
   }
 
@@ -112,15 +165,18 @@ export class AnimalDAO {
    */
   async delete(id: string): Promise<AnimalWithRelations> {
     return prisma.animal.delete({
-      where: { id }
+      where: { id },
     }) as unknown as Promise<AnimalWithRelations>
   }
 
   /**
-   * Conta total de animais
-   * @returns Número total de animais
+   * Conta animais respeitando os filtros (para a paginação)
+   * @param filters - Filtros aplicados no banco
+   * @returns Número total de animais filtrados
    */
-  async count(): Promise<number> {
-    return prisma.animal.count()
+  async count(filters: AnimalFilters = {}): Promise<number> {
+    return prisma.animal.count({
+      where: buildAnimalWhere(filters),
+    })
   }
 }

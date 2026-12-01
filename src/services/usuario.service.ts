@@ -1,6 +1,6 @@
 import type {
   UsuarioCreateInput,
-  UsuarioUpdateInput
+  UsuarioUpdateInput,
 } from '../../generated/prisma/models'
 import { UsuarioRepository } from '../repositories'
 import { HttpError } from '../utils/HandleError'
@@ -34,10 +34,13 @@ export class UsuarioService {
   }
 
   async createUsuario(data: UsuarioCreateInput) {
+    // Cadastro público nunca escolhe o perfil: qualquer `tipo` é ignorado
+    const { tipo: _tipo, ...dados } = data
     // Normaliza o email para lowercase
     const normalizedData = {
-      ...data,
-      email: data.email.toLowerCase().trim()
+      ...dados,
+      tipo: 'ADOTANTE' as const,
+      email: data.email.toLowerCase().trim(),
     }
 
     // Validação adicional de negócio
@@ -53,23 +56,18 @@ export class UsuarioService {
   }
 
   async updateUsuario(id: string, data: UsuarioUpdateInput) {
+    // `tipo` não é editável pela API: descarta para impedir escalação de privilégio
+    const { tipo: _tipo, ...safeData } = data
+
     // Normaliza email se fornecido
-    const normalizedData = data.email
-      ? { ...data, email: data.email.toString().toLowerCase().trim() }
-      : data
+    const normalizedData = safeData.email
+      ? { ...safeData, email: safeData.email.toString().toLowerCase().trim() }
+      : safeData
 
     // Hash da senha se estiver sendo atualizada
-    if (data.senha) {
-      normalizedData.senha = await hashPassword(data.senha.toString())
+    if (safeData.senha) {
+      normalizedData.senha = await hashPassword(safeData.senha.toString())
     }
-
-    // Regra de negócio: validação adicional para role ADMIN
-    // Nota: data.tipo não é acessível diretamente no UsuarioUpdateInput
-    // Precisaria fazer cast ou criar um type específico
-    // Por enquanto, comentando esta validação
-    // if (data.tipo === 'ADMIN') {
-    //   console.log('⚠️  Atenção: Alterando role para ADMIN')
-    // }
 
     return this.usuarioRepository.update(id, normalizedData)
   }
@@ -80,7 +78,7 @@ export class UsuarioService {
     // Regra de negócio: protege administradores
     if (usuario.tipo === 'ADMIN') {
       throw HttpError.forbidden(
-        'Não é permitido deletar usuários administradores'
+        'Não é permitido deletar usuários administradores',
       )
     }
 
@@ -89,7 +87,7 @@ export class UsuarioService {
 
   async isEmailAvailable(email: string): Promise<boolean> {
     const usuario = await this.usuarioRepository.findByEmail(
-      email.toLowerCase()
+      email.toLowerCase(),
     )
     return usuario === null
   }

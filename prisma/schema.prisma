@@ -32,8 +32,34 @@ model Animal {
 
   imagens         Imagem[]
   caracteristicas CaracteristicaAnimal[]
+  solicitacoes    SolicitacaoAdocao[]
 
   @@map("animais")
+}
+
+// Entidade para representar as solicitações de adoção enviadas pelo formulário público
+model SolicitacaoAdocao {
+  id       String @id @default(uuid())
+  nome     String
+  email    String
+  telefone String
+  endereco String
+
+  status SolicitacaoAdocaoStatus @default(PENDENTE)
+
+  animal_id String
+  animal    Animal @relation(fields: [animal_id], references: [id], onDelete: Cascade)
+
+  usuario_id String
+  usuario    Usuario @relation(fields: [usuario_id], references: [id], onDelete: Cascade)
+
+  criado_em     DateTime  @default(now())
+  atualizado_em DateTime  @updatedAt
+  cancelado_em  DateTime?
+
+  @@index([animal_id])
+  @@index([usuario_id])
+  @@map("solicitacoes_adocao")
 }
 
 // Entidade para representar características de animais (vacinado, castrado, etc.)
@@ -62,9 +88,10 @@ model Usuario {
   criado_em     DateTime @default(now())
   atualizado_em DateTime @updatedAt
 
-  endereco Endereco?
-  imagens  Imagem[]
-  animais  Animal[]
+  endereco     Endereco?
+  imagens      Imagem[]
+  animais      Animal[]
+  solicitacoes SolicitacaoAdocao[]
 
   @@map("usuarios")
 }
@@ -138,4 +165,11 @@ enum AnimalPorte {
   PEQUENO
   MEDIO
   GRANDE
+}
+
+enum SolicitacaoAdocaoStatus {
+  PENDENTE
+  APROVADA
+  RECUSADA
+  CANCELADA
 }

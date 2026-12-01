@@ -1,3 +1,4 @@
+export { adoptSolicitacaoRoutes } from './adopt-solicitacao.routes'
 export { adoptRoutes } from './adopt.routes'
 export { animalRoutes } from './animal.routes'
 export { authRoutes } from './auth.routes'
