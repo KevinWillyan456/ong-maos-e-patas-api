@@ -2,6 +2,7 @@ import { Elysia } from 'elysia'
 import type { Usuario } from '../../generated/prisma/client'
 import { UsuarioDependencies } from '../dependencies'
 import { verifyToken } from '../utils/auth'
+import { HttpError } from '../utils/HandleError'
 
 /**
  * Tipo do usuário autenticado no contexto
@@ -9,7 +10,24 @@ import { verifyToken } from '../utils/auth'
 export type AuthUser = Usuario | undefined
 
 /**
+ * Contexto mínimo lido pelos guards de autenticação e autorização
+ */
+export interface GuardContext {
+  user?: AuthUser
+  params?: Record<string, string>
+}
+
+/**
+ * Guard executável em `beforeHandle` (da rota ou de `.guard`)
+ */
+export type Guard = (context: GuardContext) => void | Promise<void>
+
+/**
  * Plugin de autenticação que valida JWT e adiciona usuário ao contexto
+ *
+ * `as: 'scoped'` é obrigatório: hooks locais de um plugin não chegam às rotas
+ * do plugin pai. É por isso que `authPlugin` funciona com `.use()` enquanto os
+ * guards (abaixo) precisam ser registrados diretamente na rota.
  */
 export const authPlugin = new Elysia({ name: 'auth' }).derive(
   { as: 'scoped' },
@@ -37,22 +55,19 @@ export const authPlugin = new Elysia({ name: 'auth' }).derive(
     } catch {
       return { user: undefined }
     }
-  }
+  },
 )
 
 /**
- * Guard para rotas que requerem autenticação
+ * Guard de autenticação
+ *
+ * Uso: `beforeHandle: requireAuth` nas opções da rota.
+ *
+ * Não use `new Elysia().onBeforeHandle(...)` com `.use()`: hooks de plugin não
+ * são aplicados às rotas do pai, então a rota ficaria desprotegida.
  */
-export const requireAuth = new Elysia({ name: 'require-auth' })
-  .use(authPlugin)
-  .onBeforeHandle(({ user, set }) => {
-    if (!user) {
-      set.status = 401
-      return {
-        success: false,
-        message: 'Token não fornecido ou inválido',
-        data: null
-      }
-    }
-    return undefined
-  })
+export const requireAuth: Guard = ({ user }) => {
+  if (!user) {
+    throw HttpError.unauthorized('Token não fornecido ou inválido')
+  }
+}

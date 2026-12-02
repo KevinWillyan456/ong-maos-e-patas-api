@@ -1,15 +1,17 @@
 /**
  * Adopt Solicitacao Routes
  * Rotas autenticadas do adotante: enviar pedido de adoção e listar os próprios pedidos
- * Todas as rotas começam com /adopt e exigem token JWT
+ * Todas as rotas começam com /adopt
+ *
+ * Cada rota declara seu próprio `beforeHandle`: hooks aplicados via `.use()`
+ * não chegam às rotas do plugin pai e deixariam a rota aberta.
  */
 
 import { Elysia } from 'elysia'
 import { z } from 'zod'
 import { ROUTES, SUB_ROUTES } from '../configs'
 import { SolicitacaoAdocaoDependencies } from '../dependencies'
-import { authPlugin, requireAuth } from '../middlewares/authMiddleware'
-import { adminOnly } from '../middlewares/compositeAuthMiddleware'
+import { authPlugin, requireAdmin, requireAuth } from '../middlewares'
 import { solicitacaoAdminQuerySchema } from '../schemas'
 import { HttpError } from '../utils/HandleError'
 
@@ -29,7 +31,6 @@ const solicitacaoIdSchema = z.object({
  */
 export const adoptSolicitacaoRoutes = new Elysia({ prefix: ROUTES.ADOPT })
   .use(authPlugin)
-  .use(requireAuth)
 
   /**
    * GET /adopt/solicitacoes/minhas
@@ -45,6 +46,7 @@ export const adoptSolicitacaoRoutes = new Elysia({ prefix: ROUTES.ADOPT })
       return solicitacaoAdocaoController.listMinhasSolicitacoes(user.id)
     },
     {
+      beforeHandle: requireAuth,
       detail: {
         summary: 'Lista minhas solicitações de adoção',
         description:
@@ -72,6 +74,7 @@ export const adoptSolicitacaoRoutes = new Elysia({ prefix: ROUTES.ADOPT })
       )
     },
     {
+      beforeHandle: requireAuth,
       params: solicitacaoIdSchema,
       detail: {
         summary: 'Desiste de uma solicitação de adoção',
@@ -100,6 +103,7 @@ export const adoptSolicitacaoRoutes = new Elysia({ prefix: ROUTES.ADOPT })
       )
     },
     {
+      beforeHandle: requireAuth,
       params: animalIdSchema,
       detail: {
         summary: 'Solicita adoção de um animal',
@@ -113,12 +117,8 @@ export const adoptSolicitacaoRoutes = new Elysia({ prefix: ROUTES.ADOPT })
   /**
    * GET /adopt/solicitacoes
    * Lista todas as solicitações de adoção (painel administrativo)
-   * PROTEGIDO: apenas administradores
-   *
-   * Fica por último porque o plugin adminOnly é aplicado aos handlers
-   * registrados depois dele
+   * PROTEÇÃO: apenas administradores
    */
-  .use(adminOnly())
   .get(
     SUB_ROUTES.ADOPT.SOLICITACOES,
     async ({ query }) => {
@@ -129,6 +129,7 @@ export const adoptSolicitacaoRoutes = new Elysia({ prefix: ROUTES.ADOPT })
       )
     },
     {
+      beforeHandle: requireAdmin,
       query: solicitacaoAdminQuerySchema,
       detail: {
         summary: 'Lista todas as solicitações de adoção',
@@ -142,7 +143,7 @@ export const adoptSolicitacaoRoutes = new Elysia({ prefix: ROUTES.ADOPT })
   /**
    * PATCH /adopt/solicitacoes/:id/aprovar
    * Aprova a solicitação e recusa as demais pendentes do animal
-   * PROTEGIDO: apenas administradores
+   * PROTEÇÃO: apenas administradores
    */
   .patch(
     SUB_ROUTES.ADOPT.APROVAR_SOLICITACAO,
@@ -150,6 +151,7 @@ export const adoptSolicitacaoRoutes = new Elysia({ prefix: ROUTES.ADOPT })
       return solicitacaoAdocaoController.aprovarSolicitacao(params.id)
     },
     {
+      beforeHandle: requireAdmin,
       params: solicitacaoIdSchema,
       detail: {
         summary: 'Aprova uma solicitação de adoção',
@@ -163,7 +165,7 @@ export const adoptSolicitacaoRoutes = new Elysia({ prefix: ROUTES.ADOPT })
   /**
    * PATCH /adopt/solicitacoes/:id/recusar
    * Recusa uma solicitação pendente
-   * PROTEGIDO: apenas administradores
+   * PROTEÇÃO: apenas administradores
    */
   .patch(
     SUB_ROUTES.ADOPT.RECUSAR_SOLICITACAO,
@@ -171,6 +173,7 @@ export const adoptSolicitacaoRoutes = new Elysia({ prefix: ROUTES.ADOPT })
       return solicitacaoAdocaoController.recusarSolicitacao(params.id)
     },
     {
+      beforeHandle: requireAdmin,
       params: solicitacaoIdSchema,
       detail: {
         summary: 'Recusa uma solicitação de adoção',

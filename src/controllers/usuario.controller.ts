@@ -1,10 +1,10 @@
 import type {
   UsuarioCreateInput,
-  UsuarioUpdateInput
+  UsuarioUpdateInput,
 } from '../../generated/prisma/models'
 import {
   toUsuarioResponseDTO,
-  toUsuariosResponseDTO
+  toUsuariosResponseDTO,
 } from '../mappers/output/usuario.output.mapper'
 import type { UsuarioService } from '../services/usuario.service'
 
@@ -34,7 +34,7 @@ export class UsuarioController {
     const usuario = await this.usuarioService.getUsuarioById(id)
     return {
       success: true,
-      data: toUsuarioResponseDTO(usuario) // Remove senha
+      data: toUsuarioResponseDTO(usuario), // Remove senha
     }
   }
 
@@ -48,7 +48,7 @@ export class UsuarioController {
     return {
       success: true,
       data: toUsuariosResponseDTO(result.data), // Remove senhas
-      pagination: result.pagination
+      pagination: result.pagination,
     }
   }
 
@@ -62,7 +62,7 @@ export class UsuarioController {
     return {
       success: true,
       data: toUsuarioResponseDTO(usuario), // Remove senha
-      message: 'Usuário criado com sucesso'
+      message: 'Usuário criado com sucesso',
     }
   }
 
@@ -71,12 +71,20 @@ export class UsuarioController {
    * Atualiza usuário existente
    * Remove senha da resposta via mapper
    */
-  async updateUsuario(id: string, data: UsuarioUpdateInput) {
-    const usuario = await this.usuarioService.updateUsuario(id, data)
+  async updateUsuario(
+    id: string,
+    data: UsuarioUpdateInput,
+    solicitanteId?: string,
+  ) {
+    const usuario = await this.usuarioService.updateUsuario(
+      id,
+      data,
+      solicitanteId,
+    )
     return {
       success: true,
       data: toUsuarioResponseDTO(usuario), // Remove senha
-      message: 'Usuário atualizado com sucesso'
+      message: 'Usuário atualizado com sucesso',
     }
   }
 
@@ -88,7 +96,7 @@ export class UsuarioController {
     await this.usuarioService.deleteUsuario(id)
     return {
       success: true,
-      message: 'Usuário deletado com sucesso'
+      message: 'Usuário deletado com sucesso',
     }
   }
 
@@ -100,7 +108,7 @@ export class UsuarioController {
     const available = await this.usuarioService.isEmailAvailable(email)
     return {
       success: true,
-      data: { available }
+      data: { available },
     }
   }
 }

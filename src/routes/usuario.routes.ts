@@ -8,7 +8,7 @@ import {
   createUsuarioSchema,
   paginationSchema,
   updateUsuarioSchema,
-  usuarioIdSchema
+  usuarioIdSchema,
 } from '../schemas'
 
 const { controller: usuarioController } = UsuarioDependencies
@@ -30,16 +30,15 @@ export const usuarioRoutes = new Elysia({ prefix: ROUTES.USUARIOS })
       detail: {
         summary: 'Cria usuário',
         description: 'Registra novo usuário no sistema',
-        tags: ['Usuarios']
-      }
-    }
+        tags: ['Usuarios'],
+      },
+    },
   )
 
   /**
-   * GET /usuarios - PROTEGIDO: Admin only
+   * GET /usuarios - PROTEÇÃO: Admin only
    * Lista todos os usuários
    */
-  .use(requireAuth)
   .get(
     SUB_ROUTES.USUARIOS.LIST,
     async ({ query, user, set }) => {
@@ -48,24 +47,25 @@ export const usuarioRoutes = new Elysia({ prefix: ROUTES.USUARIOS })
         return {
           success: false,
           message: 'Apenas administradores podem listar usuários',
-          data: null
+          data: null,
         }
       }
       const { page, limit } = query
       return usuarioController.listUsuarios(page, limit)
     },
     {
+      beforeHandle: requireAuth,
       query: paginationSchema,
       detail: {
         summary: 'Lista usuários',
         description: 'Retorna lista paginada de usuários',
-        tags: ['Usuarios']
-      }
-    }
+        tags: ['Usuarios'],
+      },
+    },
   )
 
   /**
-   * GET /usuarios/:id - PROTEGIDO: Próprio usuário ou admin
+   * GET /usuarios/:id - PROTEÇÃO: Próprio usuário ou admin
    * Busca usuário por ID
    */
   .get(
@@ -78,25 +78,26 @@ export const usuarioRoutes = new Elysia({ prefix: ROUTES.USUARIOS })
         return {
           success: false,
           message: 'Você não tem permissão para visualizar este usuário',
-          data: null
+          data: null,
         }
       }
 
       return await usuarioController.getUsuario(id)
     },
     {
+      beforeHandle: requireAuth,
       isAuthenticated: true,
       params: usuarioIdSchema,
       detail: {
         summary: 'Busca usuário por ID',
         description: 'Retorna dados de um usuário específico',
-        tags: ['Usuarios']
-      }
-    }
+        tags: ['Usuarios'],
+      },
+    },
   )
 
   /**
-   * PATCH /usuarios/:id - PROTEGIDO: Próprio usuário ou admin
+   * PATCH /usuarios/:id - PROTEÇÃO: Próprio usuário ou admin
    * Atualiza usuário
    */
   .patch(
@@ -109,26 +110,28 @@ export const usuarioRoutes = new Elysia({ prefix: ROUTES.USUARIOS })
         return {
           success: false,
           message: 'Você não tem permissão para editar este usuário',
-          data: null
+          data: null,
         }
       }
 
-      return await usuarioController.updateUsuario(id, body)
+      // `user.id` permite ao service bloquear edição de outro administrador
+      return await usuarioController.updateUsuario(id, body, user?.id)
     },
     {
+      beforeHandle: requireAuth,
       isAuthenticated: true,
       params: usuarioIdSchema,
       body: updateUsuarioSchema,
       detail: {
         summary: 'Atualiza usuário',
         description: 'Atualiza dados de um usuário',
-        tags: ['Usuarios']
-      }
-    }
+        tags: ['Usuarios'],
+      },
+    },
   )
 
   /**
-   * DELETE /usuarios/:id - PROTEGIDO: Próprio usuário ou admin
+   * DELETE /usuarios/:id - PROTEÇÃO: Próprio usuário ou admin
    * Deleta usuário
    */
   .delete(
@@ -141,25 +144,26 @@ export const usuarioRoutes = new Elysia({ prefix: ROUTES.USUARIOS })
         return {
           success: false,
           message: 'Você não tem permissão para deletar este usuário',
-          data: null
+          data: null,
         }
       }
 
       return await usuarioController.deleteUsuario(id)
     },
     {
+      beforeHandle: requireAuth,
       isAuthenticated: true,
       params: usuarioIdSchema,
       detail: {
         summary: 'Deleta usuário',
         description: 'Remove um usuário do sistema',
-        tags: ['Usuarios']
-      }
-    }
+        tags: ['Usuarios'],
+      },
+    },
   )
 
   /**
-   * GET /usuarios/check-email/:email - PROTEGIDO: Admin only
+   * GET /usuarios/check-email/:email - PROTEÇÃO: Admin only
    * Verifica disponibilidade de email
    */
   .get(
@@ -170,21 +174,22 @@ export const usuarioRoutes = new Elysia({ prefix: ROUTES.USUARIOS })
         return {
           success: false,
           message: 'Apenas administradores podem buscar por email',
-          data: null
+          data: null,
         }
       }
 
       return await usuarioController.checkEmailAvailability(params.email)
     },
     {
+      beforeHandle: requireAuth,
       isAuthenticated: true,
       params: z.object({
-        email: z.email('Email inválido')
+        email: z.email('Email inválido'),
       }),
       detail: {
         summary: 'Verifica email',
         description: 'Checa se email está disponível',
-        tags: ['Usuarios']
-      }
-    }
+        tags: ['Usuarios'],
+      },
+    },
   )

@@ -55,7 +55,23 @@ export class UsuarioService {
     return this.usuarioRepository.create(normalizedData)
   }
 
-  async updateUsuario(id: string, data: UsuarioUpdateInput) {
+  async updateUsuario(
+    id: string,
+    data: UsuarioUpdateInput,
+    solicitanteId?: string,
+  ) {
+    // Regra de negócio: nenhum administrador altera o perfil de outro admin
+    // (inclui troca de senha, que permitiria tomar a conta)
+    if (solicitanteId && solicitanteId !== id) {
+      const alvo = await this.getUsuarioById(id)
+
+      if (alvo.tipo === 'ADMIN') {
+        throw HttpError.forbidden(
+          'Administradores não podem modificar o perfil de outros administradores.',
+        )
+      }
+    }
+
     // `tipo` não é editável pela API: descarta para impedir escalação de privilégio
     const { tipo: _tipo, ...safeData } = data
 

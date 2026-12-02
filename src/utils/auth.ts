@@ -7,7 +7,22 @@ import bcrypt from 'bcryptjs'
 import jwt from 'jsonwebtoken'
 
 // Configura\u00e7\u00f5es
-const JWT_SECRET = process.env.JWT_SECRET || 'change-this-secret-in-production'
+const SEGREDO_PADRAO = 'change-this-secret-in-production'
+const JWT_SECRET = process.env.JWT_SECRET || SEGREDO_PADRAO
+
+// Com o segredo padrão qualquer pessoa forja um token de admin: em produção o
+// processo recusa subir, em desenvolvimento apenas avisa.
+if (JWT_SECRET === SEGREDO_PADRAO) {
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error(
+      'JWT_SECRET não configurado. Defina um segredo único antes de subir em produção.',
+    )
+  }
+
+  console.warn(
+    '⚠️  JWT_SECRET não configurado: usando o segredo padrão do código. Configure um valor único no .env.',
+  )
+}
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '7d'
 const BCRYPT_ROUNDS = 10
 
@@ -37,7 +52,7 @@ export async function hashPassword(senha: string): Promise<string> {
  */
 export async function verifyPassword(
   senha: string,
-  hash: string
+  hash: string,
 ): Promise<boolean> {
   return bcrypt.compare(senha, hash)
 }
@@ -49,7 +64,7 @@ export async function verifyPassword(
  */
 export function generateToken(payload: JWTPayload): string {
   return jwt.sign(payload, JWT_SECRET, {
-    expiresIn: JWT_EXPIRES_IN
+    expiresIn: JWT_EXPIRES_IN,
   } as jwt.SignOptions)
 }
 
@@ -73,7 +88,7 @@ export function verifyToken(token: string): JWTPayload {
  * @returns Token ou null
  */
 export function extractTokenFromHeader(
-  authHeader: string | null
+  authHeader: string | null,
 ): string | null {
   if (!authHeader) return null
 
