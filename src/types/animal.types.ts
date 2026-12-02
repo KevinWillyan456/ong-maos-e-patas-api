@@ -1,7 +1,7 @@
 import type {
   Animal,
   CaracteristicaAnimal,
-  Imagem
+  Imagem,
 } from '../../generated/prisma/client'
 
 /**
@@ -26,6 +26,8 @@ export type AnimalAdoptResponse = {
   raca: string | null
   porte: string | null
   criado_em: Date
+  /** Nulo enquanto o animal está disponível; preenchido após a adoção */
+  adotado_em: Date | null
   imagens: Imagem[]
   caracteristicas: CaracteristicaAnimal[]
 }

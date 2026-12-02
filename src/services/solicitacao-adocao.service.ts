@@ -27,7 +27,12 @@ export class SolicitacaoAdocaoService {
    */
   async createSolicitacao(usuario_id: string, animal_id: string) {
     // Garante que o animal existe (lança 404 se não existir)
-    await AnimalDependencies.service.getAnimalById(animal_id)
+    const animal = await AnimalDependencies.service.getAnimalById(animal_id)
+
+    // Animal já adotado não recebe novas solicitações
+    if (animal.adotado_em) {
+      throw HttpError.conflict('Este animal já foi adotado')
+    }
 
     const usuario = await this.usuarioRepository.findById(usuario_id)
     if (!usuario) {
@@ -127,25 +132,35 @@ export class SolicitacaoAdocaoService {
 
   /**
    * Aprova uma solicitação pendente
-   * Um animal pode ter apenas uma adoção aprovada: as demais pendentes
-   * para o mesmo animal são registradas como recusadas
+   * Um animal pode ter apenas uma adoção aprovada: as demais pendentes para o
+   * mesmo animal são canceladas e o animal fica indisponível
    */
-  async aprovarSolicitacao(solicitacao_id: string) {
+  async aprovarSolicitacao(
+    solicitacao_id: string,
+    admin_id: string,
+    motivo?: string,
+  ) {
     const solicitacao = await this.getSolicitacaoPendente(solicitacao_id)
 
-    return this.repository.aprovar(solicitacao.id, solicitacao.animal_id)
+    return this.repository.aprovar(
+      solicitacao.id,
+      solicitacao.animal_id,
+      admin_id,
+      motivo,
+    )
   }
 
   /**
-   * Recusa uma solicitação pendente
+   * Recusa uma solicitação pendente, guardando o motivo e quem decidiu
    */
-  async recusarSolicitacao(solicitacao_id: string) {
+  async recusarSolicitacao(
+    solicitacao_id: string,
+    admin_id: string,
+    motivo?: string,
+  ) {
     const solicitacao = await this.getSolicitacaoPendente(solicitacao_id)
 
-    return this.repository.updateStatus(
-      solicitacao.id,
-      SolicitacaoAdocaoStatus.RECUSADA,
-    )
+    return this.repository.recusar(solicitacao.id, admin_id, motivo)
   }
 
   /**

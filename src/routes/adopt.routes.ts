@@ -43,6 +43,8 @@ export const adoptRoutes = new Elysia({ prefix: ROUTES.ADOPT })
           genero: filters.genero,
           porte: filters.porte,
           faixaEtaria: filters.faixa_etaria,
+          // Animal adotado não aparece mais na listagem pública
+          apenasDisponiveis: true,
         },
       )
 
@@ -59,6 +61,7 @@ export const adoptRoutes = new Elysia({ prefix: ROUTES.ADOPT })
           raca: animal.raca,
           porte: animal.porte,
           criado_em: animal.criado_em,
+          adotado_em: animal.adotado_em,
           imagens: animal.imagens,
           caracteristicas: animal.caracteristicas,
         })),
@@ -100,6 +103,7 @@ export const adoptRoutes = new Elysia({ prefix: ROUTES.ADOPT })
           raca: animal.raca,
           porte: animal.porte,
           criado_em: animal.criado_em,
+          adotado_em: animal.adotado_em,
           imagens: animal.imagens,
           caracteristicas: animal.caracteristicas,
         },

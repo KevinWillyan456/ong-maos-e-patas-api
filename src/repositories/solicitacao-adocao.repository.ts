@@ -61,10 +61,28 @@ export class SolicitacaoAdocaoRepository {
   }
 
   /**
-   * Aprova a solicitação e recusa as demais pendentes do animal
+   * Aprova a solicitação, cancela as demais pendentes do animal e marca o
+   * animal como adotado
    */
-  async aprovar(id: string, animal_id: string) {
-    return this.dao.aprovarComRecusaDasDemais(id, animal_id)
+  async aprovar(
+    id: string,
+    animal_id: string,
+    admin_id: string,
+    motivo?: string,
+  ) {
+    return this.dao.aprovarComCancelamentoDasDemais(
+      id,
+      animal_id,
+      admin_id,
+      motivo,
+    )
+  }
+
+  /**
+   * Recusa a solicitação registrando motivo e administrador
+   */
+  async recusar(id: string, admin_id: string, motivo?: string) {
+    return this.dao.recusar(id, admin_id, motivo)
   }
 
   async updateStatus(id: string, status: SolicitacaoAdocaoStatus) {

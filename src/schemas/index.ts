@@ -162,3 +162,16 @@ export const solicitacaoAdminQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(10),
   status: z.enum(SolicitacaoAdocaoStatus).optional(),
 })
+
+// ========================================
+// Decisão do administrador sobre uma solicitação
+// ========================================
+export const solicitacaoDecisaoSchema = z.object({
+  motivo: z
+    .string()
+    .trim()
+    .max(500, 'O motivo deve ter no máximo 500 caracteres')
+    .optional(),
+})
+
+export type SolicitacaoDecisao = z.infer<typeof solicitacaoDecisaoSchema>

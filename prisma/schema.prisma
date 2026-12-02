@@ -24,6 +24,10 @@ model Animal {
   raca      String?
   porte     AnimalPorte?
 
+  // Data em que a adoção foi aprovada. Enquanto for nula, o animal está
+  // disponível e pode receber novas solicitações
+  adotado_em DateTime?
+
   usuario_id String?
   usuario    Usuario? @relation(fields: [usuario_id], references: [id])
 
@@ -47,11 +51,19 @@ model SolicitacaoAdocao {
 
   status SolicitacaoAdocaoStatus @default(PENDENTE)
 
+  // Motivo opcional informado pelo administrador na decisão
+  motivo String?
+
+  // Administrador que aprovou/recusou e quando
+  decidido_por_id String?
+  decidido_por    Usuario?  @relation("SolicitacaoDecididaPor", fields: [decidido_por_id], references: [id], onDelete: SetNull)
+  decidido_em     DateTime?
+
   animal_id String
   animal    Animal @relation(fields: [animal_id], references: [id], onDelete: Cascade)
 
   usuario_id String
-  usuario    Usuario @relation(fields: [usuario_id], references: [id], onDelete: Cascade)
+  usuario    Usuario @relation("SolicitacaoAdocaoAdotante", fields: [usuario_id], references: [id], onDelete: Cascade)
 
   criado_em     DateTime  @default(now())
   atualizado_em DateTime  @updatedAt
@@ -59,6 +71,7 @@ model SolicitacaoAdocao {
 
   @@index([animal_id])
   @@index([usuario_id])
+  @@index([decidido_por_id])
   @@map("solicitacoes_adocao")
 }
 
@@ -88,10 +101,11 @@ model Usuario {
   criado_em     DateTime @default(now())
   atualizado_em DateTime @updatedAt
 
-  endereco     Endereco?
-  imagens      Imagem[]
-  animais      Animal[]
-  solicitacoes SolicitacaoAdocao[]
+  endereco               Endereco?
+  imagens                Imagem[]
+  animais                Animal[]
+  solicitacoes           SolicitacaoAdocao[] @relation("SolicitacaoAdocaoAdotante")
+  solicitacoes_decididas SolicitacaoAdocao[] @relation("SolicitacaoDecididaPor")
 
   @@map("usuarios")
 }

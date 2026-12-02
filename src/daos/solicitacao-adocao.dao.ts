@@ -3,6 +3,13 @@ import { SolicitacaoAdocaoStatus } from '../../generated/prisma/enums'
 import { prisma } from '../lib/database'
 
 /**
+ * Motivo gravado automaticamente nos pedidos concorrentes quando um animal
+ * é adotado por outro adotante
+ */
+export const MOTIVO_ADOCAO_CONCLUIDA =
+  'Animal adotado por outro adotante; a solicitação foi encerrada automaticamente.'
+
+/**
  * Dados necessários para registrar uma solicitação de adoção
  */
 export interface CreateSolicitacaoAdocaoInput {
@@ -24,6 +31,7 @@ export interface SolicitacaoAdocaoWithAnimal extends SolicitacaoAdocao {
     especie: string
     imagens: { url: string }[]
   }
+  decidido_por: { id: string; nome: string } | null
 }
 
 /**
@@ -99,6 +107,7 @@ export class SolicitacaoAdocaoDAO {
             imagens: { select: { url: true }, take: 1 },
           },
         },
+        decidido_por: { select: { id: true, nome: true } },
       },
     }) as unknown as Promise<SolicitacaoAdocaoWithAnimal[]>
   }
@@ -126,6 +135,7 @@ export class SolicitacaoAdocaoDAO {
             imagens: { select: { url: true }, take: 1 },
           },
         },
+        decidido_por: { select: { id: true, nome: true } },
       },
     }) as unknown as Promise<SolicitacaoAdocaoWithAnimal[]>
   }
@@ -153,14 +163,36 @@ export class SolicitacaoAdocaoDAO {
   }
 
   /**
-   * Aprova a solicitação e recusa as demais pendentes do mesmo animal,
-   * garantindo que um animal tenha apenas uma adoção aprovada
-   * As duas alterações acontecem na mesma transação
+   * Recusa uma solicitação pendente registrando o motivo e o administrador
    */
-  async aprovarComRecusaDasDemais(
+  async recusar(
+    id: string,
+    admin_id: string,
+    motivo?: string,
+  ): Promise<SolicitacaoAdocao> {
+    return prisma.solicitacaoAdocao.update({
+      where: { id },
+      data: {
+        status: SolicitacaoAdocaoStatus.RECUSADA,
+        motivo: motivo?.trim() || null,
+        decidido_por_id: admin_id,
+        decidido_em: new Date(),
+      },
+    })
+  }
+
+  /**
+   * Aprova a solicitação, cancela as demais pendentes do mesmo animal e marca
+   * o animal como adotado (indisponível), tudo na mesma transação.
+   */
+  async aprovarComCancelamentoDasDemais(
     id: string,
     animal_id: string,
+    admin_id: string,
+    motivo?: string,
   ): Promise<SolicitacaoAdocao> {
+    const agora = new Date()
+
     const [, solicitacao] = await prisma.$transaction([
       prisma.solicitacaoAdocao.updateMany({
         where: {
@@ -168,11 +200,26 @@ export class SolicitacaoAdocaoDAO {
           status: SolicitacaoAdocaoStatus.PENDENTE,
           id: { not: id },
         },
-        data: { status: SolicitacaoAdocaoStatus.RECUSADA },
+        data: {
+          status: SolicitacaoAdocaoStatus.CANCELADA,
+          cancelado_em: agora,
+          motivo: MOTIVO_ADOCAO_CONCLUIDA,
+          decidido_por_id: admin_id,
+          decidido_em: agora,
+        },
       }),
       prisma.solicitacaoAdocao.update({
         where: { id },
-        data: { status: SolicitacaoAdocaoStatus.APROVADA },
+        data: {
+          status: SolicitacaoAdocaoStatus.APROVADA,
+          motivo: motivo?.trim() || null,
+          decidido_por_id: admin_id,
+          decidido_em: agora,
+        },
+      }),
+      prisma.animal.update({
+        where: { id: animal_id },
+        data: { adotado_em: agora },
       }),
     ])
 

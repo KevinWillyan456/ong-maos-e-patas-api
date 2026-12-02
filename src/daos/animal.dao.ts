@@ -24,6 +24,8 @@ export interface AnimalFilters {
   genero?: AnimalGenero
   porte?: AnimalPorte
   faixaEtaria?: FaixaEtaria
+  /** Quando true, retorna apenas animais que ainda não foram adotados */
+  apenasDisponiveis?: boolean
 }
 
 /**
@@ -50,6 +52,7 @@ function buildAnimalWhere(filters: AnimalFilters = {}) {
     ...(filters.faixaEtaria
       ? { idade: IDADE_POR_FAIXA[filters.faixaEtaria] }
       : {}),
+    ...(filters.apenasDisponiveis ? { adotado_em: null } : {}),
   }
 }
 

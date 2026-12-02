@@ -57,8 +57,16 @@ export class SolicitacaoAdocaoController {
     }
   }
 
-  async aprovarSolicitacao(solicitacao_id: string) {
-    const solicitacao = await this.service.aprovarSolicitacao(solicitacao_id)
+  async aprovarSolicitacao(
+    solicitacao_id: string,
+    admin_id: string,
+    motivo?: string,
+  ) {
+    const solicitacao = await this.service.aprovarSolicitacao(
+      solicitacao_id,
+      admin_id,
+      motivo,
+    )
 
     return HandleSuccess.updated(
       solicitacao,
@@ -66,8 +74,16 @@ export class SolicitacaoAdocaoController {
     )
   }
 
-  async recusarSolicitacao(solicitacao_id: string) {
-    const solicitacao = await this.service.recusarSolicitacao(solicitacao_id)
+  async recusarSolicitacao(
+    solicitacao_id: string,
+    admin_id: string,
+    motivo?: string,
+  ) {
+    const solicitacao = await this.service.recusarSolicitacao(
+      solicitacao_id,
+      admin_id,
+      motivo,
+    )
 
     return HandleSuccess.updated(
       solicitacao,

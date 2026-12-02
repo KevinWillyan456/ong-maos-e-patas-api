@@ -12,7 +12,10 @@ import { z } from 'zod'
 import { ROUTES, SUB_ROUTES } from '../configs'
 import { SolicitacaoAdocaoDependencies } from '../dependencies'
 import { authPlugin, requireAdmin, requireAuth } from '../middlewares'
-import { solicitacaoAdminQuerySchema } from '../schemas'
+import {
+  solicitacaoAdminQuerySchema,
+  solicitacaoDecisaoSchema,
+} from '../schemas'
 import { HttpError } from '../utils/HandleError'
 
 const { controller: solicitacaoAdocaoController } =
@@ -147,12 +150,21 @@ export const adoptSolicitacaoRoutes = new Elysia({ prefix: ROUTES.ADOPT })
    */
   .patch(
     SUB_ROUTES.ADOPT.APROVAR_SOLICITACAO,
-    async ({ params }) => {
-      return solicitacaoAdocaoController.aprovarSolicitacao(params.id)
+    async ({ params, body, user }) => {
+      if (!user) {
+        throw HttpError.unauthorized('Token não fornecido ou inválido')
+      }
+
+      return solicitacaoAdocaoController.aprovarSolicitacao(
+        params.id,
+        user.id,
+        body.motivo,
+      )
     },
     {
       beforeHandle: requireAdmin,
       params: solicitacaoIdSchema,
+      body: solicitacaoDecisaoSchema,
       detail: {
         summary: 'Aprova uma solicitação de adoção',
         description:
@@ -169,12 +181,21 @@ export const adoptSolicitacaoRoutes = new Elysia({ prefix: ROUTES.ADOPT })
    */
   .patch(
     SUB_ROUTES.ADOPT.RECUSAR_SOLICITACAO,
-    async ({ params }) => {
-      return solicitacaoAdocaoController.recusarSolicitacao(params.id)
+    async ({ params, body, user }) => {
+      if (!user) {
+        throw HttpError.unauthorized('Token não fornecido ou inválido')
+      }
+
+      return solicitacaoAdocaoController.recusarSolicitacao(
+        params.id,
+        user.id,
+        body.motivo,
+      )
     },
     {
       beforeHandle: requireAdmin,
       params: solicitacaoIdSchema,
+      body: solicitacaoDecisaoSchema,
       detail: {
         summary: 'Recusa uma solicitação de adoção',
         description:
