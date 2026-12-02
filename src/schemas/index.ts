@@ -48,7 +48,26 @@ export const createAnimalSchema = z.object({
     .optional(),
 })
 
-export const updateAnimalSchema = createAnimalSchema.partial()
+/**
+ * Na edição, os campos opcionais aceitam `null` para que o administrador
+ * consiga apagar uma informação já gravada (idade, porte, raça, descrição).
+ */
+export const updateAnimalSchema = createAnimalSchema.partial().extend({
+  idade: z
+    .number()
+    .int()
+    .min(0, 'Idade deve ser positiva')
+    .nullable()
+    .optional(),
+  descricao: z.string().nullable().optional(),
+  raca: z.string().nullable().optional(),
+  porte: z
+    .nativeEnum(AnimalPorte, {
+      message: 'Porte inválido',
+    })
+    .nullable()
+    .optional(),
+})
 
 export const animalIdSchema = z.object({
   id: z.uuid(),
