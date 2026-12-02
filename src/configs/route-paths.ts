@@ -57,8 +57,11 @@ export const SUB_ROUTES = {
   ADOPT: {
     LIST: '/',
     BY_ID: '/:id',
+    SOLICITACOES: '/solicitacoes',
     SOLICITACAO: '/:id/solicitacao',
     MINHAS_SOLICITACOES: '/solicitacoes/minhas',
     CANCELAR_SOLICITACAO: '/solicitacoes/:id/cancelar',
+    APROVAR_SOLICITACAO: '/solicitacoes/:id/aprovar',
+    RECUSAR_SOLICITACAO: '/solicitacoes/:id/recusar',
   },
 } as const

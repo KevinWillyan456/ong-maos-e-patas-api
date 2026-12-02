@@ -8,6 +8,7 @@ import {
   AnimalEspecie,
   AnimalGenero,
   AnimalPorte,
+  SolicitacaoAdocaoStatus,
 } from '../../generated/prisma/enums'
 
 // ========================================
@@ -152,3 +153,12 @@ export const adoptQuerySchema = z.object({
 })
 
 export type AdoptQuery = z.infer<typeof adoptQuerySchema>
+
+// ========================================
+// Filtros da listagem administrativa de solicitações
+// ========================================
+export const solicitacaoAdminQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(10),
+  status: z.enum(SolicitacaoAdocaoStatus).optional(),
+})

@@ -106,4 +106,64 @@ export class SolicitacaoAdocaoService {
   async getSolicitacoesByUsuario(usuario_id: string) {
     return this.repository.findByUsuarioId(usuario_id)
   }
+
+  /**
+   * Lista todas as solicitações para o painel administrativo
+   * @param page - Página atual
+   * @param limit - Itens por página
+   * @param status - Filtro opcional por status
+   */
+  async getAllSolicitacoes(
+    page: number = 1,
+    limit: number = 10,
+    status?: SolicitacaoAdocaoStatus,
+  ) {
+    // Regra de negócio: limita máximo de itens por página
+    const maxLimit = 100
+    const validLimit = limit > maxLimit ? maxLimit : limit
+
+    return this.repository.findAll(page, validLimit, status)
+  }
+
+  /**
+   * Aprova uma solicitação pendente
+   * Um animal pode ter apenas uma adoção aprovada: as demais pendentes
+   * para o mesmo animal são registradas como recusadas
+   */
+  async aprovarSolicitacao(solicitacao_id: string) {
+    const solicitacao = await this.getSolicitacaoPendente(solicitacao_id)
+
+    return this.repository.aprovar(solicitacao.id, solicitacao.animal_id)
+  }
+
+  /**
+   * Recusa uma solicitação pendente
+   */
+  async recusarSolicitacao(solicitacao_id: string) {
+    const solicitacao = await this.getSolicitacaoPendente(solicitacao_id)
+
+    return this.repository.updateStatus(
+      solicitacao.id,
+      SolicitacaoAdocaoStatus.RECUSADA,
+    )
+  }
+
+  /**
+   * Busca a solicitação e garante que ela ainda está pendente
+   */
+  private async getSolicitacaoPendente(solicitacao_id: string) {
+    const solicitacao = await this.repository.findById(solicitacao_id)
+
+    if (!solicitacao) {
+      throw HttpError.notFound('Solicitação não encontrada')
+    }
+
+    if (solicitacao.status !== SolicitacaoAdocaoStatus.PENDENTE) {
+      throw HttpError.conflict(
+        'Apenas solicitações pendentes podem ser aprovadas ou recusadas',
+      )
+    }
+
+    return solicitacao
+  }
 }

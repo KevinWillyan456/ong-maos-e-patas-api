@@ -1,3 +1,4 @@
+import { SolicitacaoAdocaoStatus } from '../../generated/prisma/enums'
 import {
   type CreateSolicitacaoAdocaoInput,
   SolicitacaoAdocaoDAO,
@@ -26,11 +27,47 @@ export class SolicitacaoAdocaoRepository {
     return this.dao.findByUsuarioId(usuario_id)
   }
 
+  /**
+   * Lista todas as solicitações de forma paginada (painel administrativo)
+   */
+  async findAll(
+    page: number = 1,
+    limit: number = 10,
+    status?: SolicitacaoAdocaoStatus,
+  ) {
+    const skip = (page - 1) * limit
+    const [solicitacoes, total] = await Promise.all([
+      this.dao.findMany(skip, limit, status),
+      this.dao.count(status),
+    ])
+
+    return {
+      data: solicitacoes,
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit),
+      },
+    }
+  }
+
   async findById(id: string) {
     return this.dao.findById(id)
   }
 
   async cancel(id: string) {
     return this.dao.cancel(id)
+  }
+
+  /**
+   * Aprova a solicitação e recusa as demais pendentes do animal
+   */
+  async aprovar(id: string, animal_id: string) {
+    return this.dao.aprovarComRecusaDasDemais(id, animal_id)
+  }
+
+  async updateStatus(id: string, status: SolicitacaoAdocaoStatus) {
+    return this.dao.updateStatus(id, status)
   }
 }

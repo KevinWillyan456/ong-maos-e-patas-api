@@ -9,6 +9,8 @@ import { z } from 'zod'
 import { ROUTES, SUB_ROUTES } from '../configs'
 import { SolicitacaoAdocaoDependencies } from '../dependencies'
 import { authPlugin, requireAuth } from '../middlewares/authMiddleware'
+import { adminOnly } from '../middlewares/compositeAuthMiddleware'
+import { solicitacaoAdminQuerySchema } from '../schemas'
 import { HttpError } from '../utils/HandleError'
 
 const { controller: solicitacaoAdocaoController } =
@@ -103,6 +105,77 @@ export const adoptSolicitacaoRoutes = new Elysia({ prefix: ROUTES.ADOPT })
         summary: 'Solicita adoção de um animal',
         description:
           'Registra uma solicitação de adoção vinculada ao usuário autenticado',
+        tags: ['Adoção'],
+      },
+    },
+  )
+
+  /**
+   * GET /adopt/solicitacoes
+   * Lista todas as solicitações de adoção (painel administrativo)
+   * PROTEGIDO: apenas administradores
+   *
+   * Fica por último porque o plugin adminOnly é aplicado aos handlers
+   * registrados depois dele
+   */
+  .use(adminOnly())
+  .get(
+    SUB_ROUTES.ADOPT.SOLICITACOES,
+    async ({ query }) => {
+      return solicitacaoAdocaoController.listSolicitacoes(
+        query.page,
+        query.limit,
+        query.status,
+      )
+    },
+    {
+      query: solicitacaoAdminQuerySchema,
+      detail: {
+        summary: 'Lista todas as solicitações de adoção',
+        description:
+          'Retorna as solicitações de todos os adotantes, com filtro por status (apenas administradores)',
+        tags: ['Adoção'],
+      },
+    },
+  )
+
+  /**
+   * PATCH /adopt/solicitacoes/:id/aprovar
+   * Aprova a solicitação e recusa as demais pendentes do animal
+   * PROTEGIDO: apenas administradores
+   */
+  .patch(
+    SUB_ROUTES.ADOPT.APROVAR_SOLICITACAO,
+    async ({ params }) => {
+      return solicitacaoAdocaoController.aprovarSolicitacao(params.id)
+    },
+    {
+      params: solicitacaoIdSchema,
+      detail: {
+        summary: 'Aprova uma solicitação de adoção',
+        description:
+          'Aprova o pedido e marca as demais solicitações pendentes do mesmo animal como recusadas (apenas administradores)',
+        tags: ['Adoção'],
+      },
+    },
+  )
+
+  /**
+   * PATCH /adopt/solicitacoes/:id/recusar
+   * Recusa uma solicitação pendente
+   * PROTEGIDO: apenas administradores
+   */
+  .patch(
+    SUB_ROUTES.ADOPT.RECUSAR_SOLICITACAO,
+    async ({ params }) => {
+      return solicitacaoAdocaoController.recusarSolicitacao(params.id)
+    },
+    {
+      params: solicitacaoIdSchema,
+      detail: {
+        summary: 'Recusa uma solicitação de adoção',
+        description:
+          'Marca a solicitação como recusada, preservando o histórico do pedido (apenas administradores)',
         tags: ['Adoção'],
       },
     },

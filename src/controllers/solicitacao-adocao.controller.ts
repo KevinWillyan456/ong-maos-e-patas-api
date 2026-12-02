@@ -1,3 +1,4 @@
+import { SolicitacaoAdocaoStatus } from '../../generated/prisma/enums'
 import { SolicitacaoAdocaoService } from '../services/solicitacao-adocao.service'
 import { HandleSuccess } from '../utils/HandleSuccess'
 
@@ -40,5 +41,37 @@ export class SolicitacaoAdocaoController {
     const solicitacoes = await this.service.getSolicitacoesByUsuario(usuario_id)
 
     return HandleSuccess.list(solicitacoes)
+  }
+
+  async listSolicitacoes(
+    page: number = 1,
+    limit: number = 10,
+    status?: SolicitacaoAdocaoStatus,
+  ) {
+    const result = await this.service.getAllSolicitacoes(page, limit, status)
+
+    return {
+      success: true,
+      data: result.data,
+      pagination: result.pagination,
+    }
+  }
+
+  async aprovarSolicitacao(solicitacao_id: string) {
+    const solicitacao = await this.service.aprovarSolicitacao(solicitacao_id)
+
+    return HandleSuccess.updated(
+      solicitacao,
+      'Solicitação aprovada com sucesso',
+    )
+  }
+
+  async recusarSolicitacao(solicitacao_id: string) {
+    const solicitacao = await this.service.recusarSolicitacao(solicitacao_id)
+
+    return HandleSuccess.updated(
+      solicitacao,
+      'Solicitação recusada com sucesso',
+    )
   }
 }
