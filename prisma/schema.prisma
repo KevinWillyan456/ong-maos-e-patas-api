@@ -62,8 +62,10 @@ model SolicitacaoAdocao {
   animal_id String
   animal    Animal @relation(fields: [animal_id], references: [id], onDelete: Cascade)
 
-  usuario_id String
-  usuario    Usuario @relation("SolicitacaoAdocaoAdotante", fields: [usuario_id], references: [id], onDelete: Cascade)
+  // Nulo quando a conta do adotante é excluída: a solicitação é anonimizada
+  // para preservar o histórico da ONG sem manter dados pessoais
+  usuario_id String?
+  usuario    Usuario? @relation("SolicitacaoAdocaoAdotante", fields: [usuario_id], references: [id], onDelete: SetNull)
 
   criado_em     DateTime  @default(now())
   atualizado_em DateTime  @updatedAt
@@ -123,7 +125,8 @@ model Endereco {
   pais        String? @default("Brasil")
 
   usuario_id String?  @unique
-  usuario    Usuario? @relation(fields: [usuario_id], references: [id])
+  // Excluir a conta apaga o endereço junto (dado pessoal)
+  usuario    Usuario? @relation(fields: [usuario_id], references: [id], onDelete: Cascade)
 
   criado_em     DateTime @default(now())
   atualizado_em DateTime @updatedAt

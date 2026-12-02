@@ -9,6 +9,18 @@ import { prisma } from '../lib/database'
 export const MOTIVO_ADOCAO_CONCLUIDA =
   'Animal adotado por outro adotante; a solicitação foi encerrada automaticamente.'
 
+/** Motivo gravado nos pedidos abertos quando o adotante exclui a conta */
+export const MOTIVO_CONTA_EXCLUIDA =
+  'Conta do adotante excluída pelo próprio usuário; a solicitação foi encerrada.'
+
+/**
+ * Placeholders usados na anonimização: a solicitação continua no histórico da
+ * ONG, mas sem nome, e-mail, telefone ou endereço do adotante
+ */
+export const NOME_ANONIMO = 'Usuário removido'
+export const EMAIL_ANONIMO = 'removido@anonimo.invalid'
+export const ENDERECO_ANONIMO = 'Endereço removido'
+
 /**
  * Dados necessários para registrar uma solicitação de adoção
  */
@@ -147,6 +159,35 @@ export class SolicitacaoAdocaoDAO {
     return prisma.solicitacaoAdocao.count({
       where: status ? { status } : {},
     })
+  }
+
+  /**
+   * Remove os dados pessoais das solicitações do usuário e encerra as que
+   * estavam abertas, preservando o restante do histórico para a ONG.
+   */
+  async anonymizeByUsuarioId(usuario_id: string): Promise<void> {
+    const agora = new Date()
+
+    await prisma.$transaction([
+      prisma.solicitacaoAdocao.updateMany({
+        where: { usuario_id, status: SolicitacaoAdocaoStatus.PENDENTE },
+        data: {
+          status: SolicitacaoAdocaoStatus.CANCELADA,
+          cancelado_em: agora,
+          motivo: MOTIVO_CONTA_EXCLUIDA,
+        },
+      }),
+      prisma.solicitacaoAdocao.updateMany({
+        where: { usuario_id },
+        data: {
+          usuario_id: null,
+          nome: NOME_ANONIMO,
+          email: EMAIL_ANONIMO,
+          telefone: '',
+          endereco: ENDERECO_ANONIMO,
+        },
+      }),
+    ])
   }
 
   /**

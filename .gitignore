@@ -29,6 +29,7 @@ temp/
 yarn.lock
 package-lock.json
 pnpm-lock.yaml
+.freebuff
 
 # caches
 .eslintcache

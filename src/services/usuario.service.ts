@@ -2,15 +2,17 @@ import type {
   UsuarioCreateInput,
   UsuarioUpdateInput,
 } from '../../generated/prisma/models'
-import { UsuarioRepository } from '../repositories'
+import { SolicitacaoAdocaoRepository, UsuarioRepository } from '../repositories'
 import { HttpError } from '../utils/HandleError'
 import { hashPassword } from '../utils/auth'
 
 export class UsuarioService {
   private usuarioRepository: UsuarioRepository
+  private solicitacaoRepository: SolicitacaoAdocaoRepository
 
   constructor() {
     this.usuarioRepository = new UsuarioRepository()
+    this.solicitacaoRepository = new SolicitacaoAdocaoRepository()
   }
 
   async getUsuarioById(id: string) {
@@ -97,6 +99,10 @@ export class UsuarioService {
         'Não é permitido deletar usuários administradores',
       )
     }
+
+    // O histórico de adoções pertence à ONG: em vez de apagar as
+    // solicitações, remove os dados pessoais e encerra as que estavam abertas
+    await this.solicitacaoRepository.anonymizeByUsuarioId(id)
 
     return this.usuarioRepository.delete(id)
   }

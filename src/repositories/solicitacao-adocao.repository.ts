@@ -56,6 +56,13 @@ export class SolicitacaoAdocaoRepository {
     return this.dao.findById(id)
   }
 
+  /**
+   * Anonimiza as solicitações do usuário (usado na exclusão da conta)
+   */
+  async anonymizeByUsuarioId(usuario_id: string) {
+    return this.dao.anonymizeByUsuarioId(usuario_id)
+  }
+
   async cancel(id: string) {
     return this.dao.cancel(id)
   }
